@@ -1,7 +1,7 @@
 name: deploy
 # Builds the Stratus site (deploy/build.sh) and deploys it to Cloudflare (wrangler.toml).
 # Needs the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, and the repository
-# variable MSA_CLIENT_ID for Microsoft sign-in (deploy/README.md). Without the Cloudflare secrets the
+# variable MSA_CLIENT_ID to use your own Microsoft app for sign-in (deploy/README.md). Without the Cloudflare secrets the
 # site is still built and kept as an artifact.
 on:
   push:
@@ -30,9 +30,14 @@ jobs:
         run: |
           cargo install --locked wasm-bindgen-cli --version "$WASM_BINDGEN"
           sudo apt-get update -qq && sudo apt-get install -y -qq binaryen
+      - name: Get the game data package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download data-26.4.1 --repo "$GITHUB_REPOSITORY" --pattern 'horizon-26.4.1-data.hwp' --dir "$RUNNER_TEMP"
       - name: Build the site
         env:
           MSA_CLIENT_ID: ${{ vars.MSA_CLIENT_ID }}
+          STRATUS_DATA: ${{ runner.temp }}/horizon-26.4.1-data.hwp
         run: ./deploy/build.sh
       - uses: actions/upload-artifact@v4
         with:
@@ -45,4 +50,8 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          npx --yes wrangler@4 deploy --var HORIZON_MSA_CLIENT_ID:"${{ vars.MSA_CLIENT_ID }}"
+          if [ -n "${{ vars.MSA_CLIENT_ID }}" ]; then
+            npx --yes wrangler@4 deploy --var HORIZON_MSA_CLIENT_ID:"${{ vars.MSA_CLIENT_ID }}"
+          else
+            npx --yes wrangler@4 deploy
+          fi

@@ -8,4 +8,7 @@ directory = "dist"
 binding = "ASSETS"
 run_worker_first = ["/mc-api/*", "/ms-api/*", "/mojang-assets/*"]
 
-# Set the sign-in app with: wrangler secret put HORIZON_MSA_CLIENT_ID (or in the dashboard as a variable).
+
+[vars]
+# The Microsoft app for sign-in: Horizon's launcher app, as in deploy/build.sh. Must match the page's.
+HORIZON_MSA_CLIENT_ID = "331e08f8-172d-43b9-835a-3108c2fcdbf3"

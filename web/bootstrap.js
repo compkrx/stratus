@@ -13,6 +13,31 @@ const params = new URLSearchParams(location.search);
 // Compiled once per game build: the plain one in ./pkg, and each build with native mods in it
 // (`{ pkg }` is its address, native.js).
 const builds = new Map();
+// Big files on a host that limits file size (Cloudflare: 25 MiB): deploy/build.sh gzips them and cuts
+// them into parts, listed in <file>.parts.json, and the page joins and unzips the parts as they arrive.
+// Resolves to the file's bytes as a stream, or null when there is no list (the one plain file is used).
+async function partsStream(url) {
+  const list = await fetch(`${url}.parts.json`, { cache: "no-cache" })
+    .then((r) => (r.ok && /json/.test(r.headers.get("Content-Type") ?? "") ? r.json() : null))
+    .catch(() => null);
+  if (!list?.parts?.length) return null;
+  const base = url.slice(0, url.lastIndexOf("/") + 1);
+  const parts = await Promise.all(
+    list.parts.map(async (name) => {
+      const response = await fetch(`${base}${name}`);
+      if (!response.ok) throw new Error(`${name} did not load (${response.status}).`);
+      return response.blob();
+    }),
+  );
+  const stream = new Blob(parts).stream();
+  return list.encoding === "gzip" ? stream.pipeThrough(new DecompressionStream("gzip")) : stream;
+}
+async function compileGame(pkg) {
+  const url = `${pkg}horizon_client_web_bg.wasm`;
+  const stream = await partsStream(url);
+  if (!stream) return WebAssembly.compileStreaming(fetch(url));
+  return WebAssembly.compileStreaming(new Response(stream, { headers: { "Content-Type": "application/wasm" } }));
+}
 // `{ local: { key, source, wasm } }` is a build kept in the browser (builds.js).
 async function makeInstance({ pkg = "./pkg/", local } = {}) {
   const id = local ? `local:${local.key}` : pkg;
@@ -24,7 +49,7 @@ async function makeInstance({ pkg = "./pkg/", local } = {}) {
   if (!build) {
     const [source, module] = await Promise.all([
       fetch(`${pkg}horizon_client_web.js`).then((r) => r.text()),
-      WebAssembly.compileStreaming(fetch(`${pkg}horizon_client_web_bg.wasm`)),
+      compileGame(pkg),
     ]);
     build = { source, module };
     builds.set(id, build);
@@ -41,6 +66,11 @@ async function loadResources(show, version) {
   const asked = params.get("resources");
   const name = asked && asked !== "none" ? asked : `horizon-${version}-data.hwp`;
   show(`loading ${name}…`);
+  const parts = await partsStream(new URL(name, location.href).href).catch((error) => {
+    console.warn("Stratus: the game data parts did not load", error);
+    return null;
+  });
+  if (parts) return new Uint8Array(await new Response(parts).arrayBuffer());
   const response = await fetch(name).catch(() => null);
   if (response?.ok) {
     return new Uint8Array(await response.arrayBuffer());
