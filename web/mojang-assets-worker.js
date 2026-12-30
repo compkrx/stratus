@@ -45,7 +45,7 @@ export async function minecraftApiHandle(request, upstream = fetch) {
   const method = API_ROUTES.get(path);
   if (!method) return new Response("Not found", { status: 404 });
   if (request.method !== method) return new Response("Method not allowed", { status: 405, headers: { Allow: method } });
-  const headers = new Headers({ Accept: "application/json" });
+  const headers = new Headers({ Accept: "application/json", "User-Agent": "Stratus/1.0 (+https://github.com/compkrx/stratus)" });
   const auth = request.headers.get("Authorization");
   if (auth) headers.set("Authorization", auth);
   let body;
