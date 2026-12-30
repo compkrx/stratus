@@ -38,7 +38,7 @@ jobs:
         env:
           MSA_CLIENT_ID: ${{ vars.MSA_CLIENT_ID }}
           STRATUS_DATA: ${{ runner.temp }}/horizon-26.4.1-data.hwp
-        run: ./deploy/build.sh
+        run: bash deploy/build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: stratus-site
