@@ -1,0 +1,66 @@
+[package]
+name = "horizon-protocol"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Horizon's Minecraft Java Edition 26.4.1 network protocol (version 779)"
+
+[features]
+default = ["native-transport"]
+# Kept so the browser client can ask for the codec alone; nothing is left out.
+codec = []
+native-transport = ["codec"]
+
+[dependencies]
+web-time = "1.1.0"
+horizon-mod-runtime = { path = "../horizon-mod-runtime" }
+horizon-core = { path = "../horizon-core" }
+horizon-world = { path = "../horizon-world" }
+horizon-files = { path = "../horizon-files" }
+flate2 = { version = "1.1.10", default-features = false, features = ["zlib-rs", "runtime_detection"] }
+serde_json = "1.0.151"
+idna = "1.1.0"
+idna_adapter = "1.2.2"
+log = "0.4"
+sha1 = "0.10"
+# Secure chat: SHA256withRSA message signatures.
+sha2 = "0.10"
+# AES-NI at run time on x86 for the connection cipher (crypto/blocks.rs).
+aes = "0.8.4"
+# 26.4's login key exchange (X25519) and its HKDF/HMAC-SHA256 key schedule.
+curve25519-dalek = "4.1"
+hkdf = "0.12"
+hmac = "0.12"
+
+# The shared secret and RSA padding use the operating system natively and Web Crypto in browsers.
+[target.'cfg(not(all(target_arch = "wasm32", target_os = "unknown")))'.dependencies]
+getrandom = "0.3"
+socket2 = { version = "0.5", features = ["all"] }
+
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+getrandom = { version = "0.3", features = ["wasm_js"] }
+
+# The name servers of Windows' network adapters, for Minecraft SRV redirects.
+[target.'cfg(windows)'.dependencies]
+ipconfig = "0.3.4"
+
+[target.'cfg(unix)'.dependencies]
+nix = { version = "0.31", features = ["net"] }
+
+# Its own name, not `probe`: Cargo copies every crate's examples into one target/<profile>/examples.
+[[example]]
+name = "protocol_probe"
+path = "examples/probe.rs"
+
+[[example]]
+name = "item_wire_probe"
+path = "examples/item_wire_probe.rs"
+
+[dev-dependencies]
+# The isolated retained-allocation integration test installs the census allocator
+# explicitly; no alloc-census feature unification with production consumers.
+horizon-threads = { path = "../horizon-threads" }
+
+[lints]
+workspace = true

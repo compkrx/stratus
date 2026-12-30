@@ -1,0 +1,11 @@
+# Cloudflare Worker for the Stratus site (deploy/README.md).
+name = "stratus"
+main = "deploy/worker.js"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "dist"
+binding = "ASSETS"
+run_worker_first = ["/mc-api/*", "/ms-api/*", "/mojang-assets/*"]
+
+# Set the sign-in app with: wrangler secret put HORIZON_MSA_CLIENT_ID (or in the dashboard as a variable).
