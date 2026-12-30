@@ -7,9 +7,12 @@ a Rust rewrite of Minecraft: Java Edition 26.4.1 that runs on WebGPU (or WebGL 2
 What's different from Web Horizon:
 
 - a new name and a new look: sky, grass and dirt, rounded and smooth (`web/stratus.css`)
-- one-step deploy to Cloudflare from GitHub Actions (`deploy/`, `wrangler.toml`, `.github/workflows/deploy.yml`)
+- deploy to Cloudflare in one step (`deploy/`, `wrangler.toml`, `.github/workflows/deploy.yml`), with the big
+  game files split to fit Cloudflare's limits
 
 ## Playing
+
+**Play at https://stratus.stratusgame.workers.dev** in Chrome, Edge, Firefox or Safari.
 
 Open the site, sign in with the Microsoft account that owns **Minecraft: Java Edition**, and press Play.
 Your browser downloads the game's files from Mojang and keeps them on your device. Stratus ships no

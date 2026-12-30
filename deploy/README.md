@@ -6,21 +6,50 @@ requests that Microsoft's and Mojang's servers won't answer for a web page: the 
 (`/mojang-assets/`). It forwards fixed requests only and keeps nothing
 (see `web/mojang-assets-worker.js`).
 
-## One-time setup
+## Live site
 
-1. **Microsoft sign-in.** Register an app in the Azure portal (Microsoft Entra ID → App registrations):
-   personal Microsoft accounts, no redirect URI, "Allow public client flows" on. New apps must also be
-   approved for Minecraft's services by Mojang
-   (https://aka.ms/mce-reviewappid). Put its Application (client) ID in the repository variable
-   `MSA_CLIENT_ID` (Settings → Secrets and variables → Actions → Variables).
-2. **Cloudflare.** Create an API token with the "Edit Cloudflare Workers" template. Add it as the
-   repository secret `CLOUDFLARE_API_TOKEN`, and your account ID as `CLOUDFLARE_ACCOUNT_ID`.
-3. Push to `main` (or run the **deploy** workflow). The site goes to `https://stratus.<your-subdomain>.workers.dev`.
-   Add a rate-limiting rule for `/mojang-assets/*` in the Cloudflare dashboard so others can't use your
-   bandwidth.
+https://stratus.stratusgame.workers.dev (Cloudflare Worker `stratus`).
 
-Without the Cloudflare secrets the workflow still builds the site and keeps it as the `stratus-site`
-artifact.
+## Deploying from your computer
+
+```sh
+gh release download data-26.4.1 --pattern 'horizon-26.4.1-data.hwp' --dir /tmp
+STRATUS_DATA=/tmp/horizon-26.4.1-data.hwp ./deploy/build.sh
+npx wrangler deploy        # signs in to Cloudflare the first time
+```
+
+On Windows, set `CARGO_TARGET_DIR` to a short folder (for example `C:/t`): the repository path is too long
+for the MSVC linker otherwise, and `PYTHON=python` if there is no `python3`.
+
+## Deploying from GitHub Actions
+
+The **deploy** workflow builds on every push to `main` and keeps the site as the `stratus-site` artifact. To
+let it deploy too, add the repository secrets `CLOUDFLARE_API_TOKEN` (a token from the "Edit Cloudflare
+Workers" template) and `CLOUDFLARE_ACCOUNT_ID`.
+
+## Microsoft sign-in
+
+Sign-in uses Microsoft's device code: the page shows a code, the player enters it at microsoft.com/link and
+signs in there, and the page carries on by itself. Stratus never sees the password and keeps no token.
+
+By default it uses Horizon's launcher app (client ID `331e08f8-172d-43b9-835a-3108c2fcdbf3`), as upstream's
+web page does. To use your own app: register one in the Azure portal (personal Microsoft accounts, no
+redirect URI, "Allow public client flows" on), have it approved for Minecraft's services
+(https://aka.ms/mce-reviewappid), then set its client ID in the repository variable `MSA_CLIENT_ID` (or as
+`MSA_CLIENT_ID` for build.sh, and `HORIZON_MSA_CLIENT_ID` in wrangler.toml). The page and the Worker must use
+the same ID.
+
+## The game data package
+
+The game needs Horizon's data tables (block shapes, registries, the world generator's tables), made by
+`tools/web_data_pack.py` from prepared resources. It holds no Mojang file (`web_data_pack.py --check`).
+It lives in the `data-26.4.1` release, not in the repository.
+
+## Big files
+
+Cloudflare serves no file over 25 MiB. build.sh gzips the game module (113 MB, 36 MB gzipped) and the data
+package and cuts them into 20 MiB parts with a `<file>.parts.json` list; `web/bootstrap.js` joins and unzips
+them as they arrive.
 
 ## Locally
 
