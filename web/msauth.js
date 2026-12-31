@@ -19,8 +19,8 @@
 //
 // The Azure app's client ID comes from <meta name="horizon-msa-client-id" content="..."> on the page, filled in
 // when the page is deployed (as the launcher's is at build time). It is the launcher's: no other app is needed.
-export const MSAUTH_API_BASE = "/mc-api";
-export const MSAUTH_MS_BASE = "/ms-api";
+export const MSAUTH_API_BASE = "mc-api"; // relative: the site may live in a sub-folder
+export const MSAUTH_MS_BASE = "ms-api";
 const MSAUTH_AUTHORITY = "https://login.microsoftonline.com/consumers/oauth2/v2.0";
 const MSAUTH_SCOPE = "XboxLive.signin";
 const MSAUTH_DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code";

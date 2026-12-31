@@ -250,7 +250,8 @@ async function harnessDownload(url, expected, signal, step) {
 // receives is Mojang's file or nothing.
 //
 // `base` is the proxy's address, ending in a slash.
-export const HARNESS_ASSET_BASE = "/mojang-assets/";
+// Relative, so the site works from a sub-folder (upwraps.pages.dev/stratus/) as well as from the root.
+export const HARNESS_ASSET_BASE = "mojang-assets/";
 const HARNESS_HASH = /^[0-9a-f]{40}$/;
 let harnessIndexCache = null;
 

@@ -192,7 +192,7 @@ assert.deepEqual(langs.langCodes(assets).sort(), ["de_de", "fr_fr"], "only well-
 calls.length = 0;
 const pig = assets.get("minecraft/sounds/mob/pig/say1.ogg");
 assert.deepEqual(await harness.harnessAssetFetch(undefined, pig), oggBytes);
-assert.equal(calls[0], `/mojang-assets/${pig.hash.slice(0, 2)}/${pig.hash}`, "by default through this site's own address");
+assert.equal(calls[0], `mojang-assets/${pig.hash.slice(0, 2)}/${pig.hash}`, "by default through this site's own address");
 await harness.harnessAssetFetch("https://example.test/p/", pig);
 assert.equal(calls[1], `https://example.test/p/${pig.hash.slice(0, 2)}/${pig.hash}`, "a custom address is used as given");
 // A pass-through that changes a byte cannot get a file into the game.

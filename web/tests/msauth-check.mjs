@@ -18,9 +18,9 @@ function services({ items = [{ name: "product_minecraft" }, { name: "game_minecr
     const u = String(url);
     if (u === "https://user.auth.xboxlive.com/user/authenticate") return json(200, { Token: "XBL", DisplayClaims: { xui: [{ uhs: "UHS" }] } });
     if (u === "https://xsts.auth.xboxlive.com/xsts/authorize") return xsts[1] ? json(xsts[0], xsts[1]) : json(200, { Token: "XSTS", DisplayClaims: { xui: [{ uhs: "UHS" }] } });
-    if (u === "/mc-api/authentication/login_with_xbox") return json(200, { access_token: "MC" });
-    if (u === "/mc-api/entitlements/mcstore") return json(200, { items });
-    if (u === "/mc-api/minecraft/profile") return json(...profile);
+    if (u === "mc-api/authentication/login_with_xbox") return json(200, { access_token: "MC" });
+    if (u === "mc-api/entitlements/mcstore") return json(200, { items });
+    if (u === "mc-api/minecraft/profile") return json(...profile);
     throw new Error("unexpected " + u);
   };
   return { fetcher, calls };
@@ -67,11 +67,11 @@ function microsoft(answers, chain = services()) {
   const waits = [];
   const fetcher = async (url, options = {}) => {
     const u = String(url);
-    if (u === "/ms-api/devicecode") {
+    if (u === "ms-api/devicecode") {
       calls.push({ url: u, body: new URLSearchParams(String(options.body)) });
       return json(200, { user_code: "ABCD2345", device_code: "DEVICE", verification_uri: "https://www.microsoft.com/link", interval: 5, expires_in: 900 });
     }
-    if (u === TOKEN_URL || u === "/ms-api/token") {
+    if (u === TOKEN_URL || u === "ms-api/token") {
       calls.push({ url: u, body: new URLSearchParams(String(options.body)) });
       const next = answers.shift();
       if (next instanceof Error) throw next;
@@ -136,10 +136,10 @@ await assert.rejects(msauthOwnership("MS", { fetcher: noAnswer }), /did not say 
 // poll moves to this site's pass-through and stays there. (Last: the choice lasts for the page load.)
 m = microsoft([pending, [400, { error: "invalid_request", error_codes: [9002326] }], [200, { access_token: "MS" }]]);
 assert.deepEqual(await msauthWait(code, { clientId: ID, fetcher: m.fetcher, sleep: m.sleep }), { token: "MS", via: "pass-through" });
-assert.deepEqual(m.calls.map((c) => c.url), [TOKEN_URL, TOKEN_URL, "/ms-api/token"]);
+assert.deepEqual(m.calls.map((c) => c.url), [TOKEN_URL, TOKEN_URL, "ms-api/token"]);
 m = microsoft([pending, new TypeError("Failed to fetch")]);
 await assert.rejects(msauthWait(code, { clientId: ID, fetcher: m.fetcher, sleep: m.sleep }), /could not be reached/);
-assert.ok(m.calls.every((c) => c.url === "/ms-api/token"));
+assert.ok(m.calls.every((c) => c.url === "ms-api/token"));
 
 // Nothing that passes through is printed: every console call made while the pass-through works is counted.
 const printed = [];
