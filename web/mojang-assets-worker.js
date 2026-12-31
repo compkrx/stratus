@@ -40,7 +40,7 @@ const API_ROUTES = new Map([
 ]);
 
 // `upstream` is the fetch to use (a test passes its own).
-export async function minecraftApiHandle(request, upstream = fetch) {
+export async function minecraftApiHandle(request, upstream = fetch, base = API_UPSTREAM) {
   const path = new URL(request.url).pathname;
   const method = API_ROUTES.get(path);
   if (!method) return new Response("Not found", { status: 404 });
@@ -56,7 +56,7 @@ export async function minecraftApiHandle(request, upstream = fetch) {
   }
   let response;
   try {
-    response = await upstream(`${API_UPSTREAM}${path.slice("/mc-api".length)}`, { method, headers, body, redirect: "manual", cf: { cacheTtl: 0, cacheEverything: false } });
+    response = await upstream(`${base}${path.slice("/mc-api".length)}`, { method, headers, body, redirect: "manual", cf: { cacheTtl: 0, cacheEverything: false } });
   } catch {
     return new Response("Minecraft's services could not be reached", { status: 502 });
   }
@@ -178,7 +178,7 @@ export function mojangBatchHandle(request, upstream = fetch) {
 export default {
   fetch(request, env) {
     const path = new URL(request.url).pathname;
-    if (path.startsWith("/mc-api/")) return minecraftApiHandle(request);
+    if (path.startsWith("/mc-api/")) return minecraftApiHandle(request, fetch, /^https:\/\/[^/]+$/.test(env?.MC_API_UPSTREAM ?? "") ? env.MC_API_UPSTREAM : API_UPSTREAM);
     if (path.startsWith("/ms-api/")) return microsoftHandle(request, fetch, String(env?.HORIZON_MSA_CLIENT_ID ?? "").trim());
     if (path === "/mojang-assets/batch") return mojangBatchHandle(request);
     return mojangAssetsHandle(request);
